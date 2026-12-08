@@ -36,7 +36,7 @@ h1{font-size:clamp(54px,8vw,128px);line-height:.88;letter-spacing:-.055em;margin
 .progress{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:18px}.progress svg{width:15px;height:15px;color:#96abb7}.progress .done{color:#ffdc94}.count{margin-right:4px;font-variant-numeric:tabular-nums}
 .final{gap:18px;padding:8%;background:radial-gradient(ellipse,#76582577,#142638b0)}.gallery{display:grid;grid-template-columns:repeat(8,1fr);width:min(95%,820px);gap:8px}.gallery span{display:flex;flex-direction:column}.gallery svg{width:100%}
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}[hidden]{display:none!important}
-@media(max-aspect-ratio:1/1){.frame{background-position:73% 50%}.game{inset:60px 5% 3%}.game h2{margin:0}.board{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));width:min(100%,520px);height:100%}.intro{padding-bottom:17vh}.gallery{grid-template-columns:repeat(4,1fr)}.gallery span{flex-direction:row}.gallery svg{width:50%}}
+@media(max-aspect-ratio:1/1){.frame{background-position:73% 50%}.game{inset:60px 5% 3%}.game h2{margin:0}.board{grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));width:min(100%,520px);height:100%}.intro{padding-bottom:17vh}.gallery{grid-template-columns:repeat(4,1fr)}.gallery span{flex-direction:row}.gallery svg{width:50%}}
 @media(max-height:520px) and (orientation:landscape){.game{inset:4% 5% 2%;gap:2px}.game h2{font-size:21px;margin:0 84px}.board{height:100%}.progress{padding:3px 12px}.intro{padding-bottom:4vh}h1{font-size:52px;margin:0 0 12px}.ornament{height:22px}.gallery{max-width:480px}.final{padding:3%;gap:5px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
@@ -139,9 +139,17 @@ function snowflake(r,d){
 const designs=Array.from({length:8},(_,r)=>Array.from({length:9},(_,d)=>snowflake(r,d)));
 function shuffle(items){for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}return items}
 function makeRounds(){
- const positions=[];
- for(let i=0;i<7;i++)for(let j=i+1;j<8;j++)positions.push([i,j]);
- shuffle(positions);
+ // Portrait transposes this 4-by-2 grid, preserving which cells touch.
+ const nearby=[],apart=[];
+ for(let first=0;first<7;first++){
+  for(let second=first+1;second<8;second++){
+   const columnGap=Math.abs(first%4-second%4);
+   const pool=columnGap<=1?nearby:apart;
+   pool.push([first,second]);
+  }
+ }
+ const positions=shuffle(apart).slice(0,8);
+ if(Math.random()<.5)positions[Math.floor(Math.random()*8)]=shuffle(nearby)[0];
  return designs.map((row,r)=>{
   const pair=Math.floor(Math.random()*9),others=shuffle(row.map((_,i)=>i).filter(i=>i!==pair));
   return {pair,ids:Array.from({length:8},(_,i)=>positions[r].includes(i)?pair:others.pop())}
