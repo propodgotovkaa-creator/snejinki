@@ -40,7 +40,7 @@ h1{font-size:clamp(54px,8vw,128px);line-height:.88;letter-spacing:-.055em;margin
 @media(max-height:520px) and (orientation:landscape){.game{inset:4% 5% 2%;gap:2px}.game h2{font-size:21px;margin:0 84px}.board{height:100%}.progress{padding:3px 12px}.intro{padding-bottom:4vh}h1{font-size:52px;margin:0 0 12px}.ornament{height:22px}.gallery{max-width:480px}.final{padding:3%;gap:5px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
-<main id="app"><div class="casement"><div class="frame"><div class="glass"></div><div class="veil"></div><svg id="frost" class="frost" aria-hidden="true"></svg><canvas id="snow" aria-hidden="true"></canvas><nav><button class="icon" id="home" aria-label="В главное меню" hidden><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M6 10v11h5v-7h3v7h4V10"/></svg></button><button class="icon" id="sound" aria-label="Звук" aria-pressed="true"></button></nav>
+<main id="app"><div class="casement"><div class="frame"><div class="glass"></div><div class="veil"></div><svg id="frost" class="frost" aria-hidden="true"></svg><canvas id="snow" aria-hidden="true"></canvas><nav><button class="icon" id="home" aria-label="В главное меню" hidden><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M6 10v11h5v-7h3v7h4V10"/></svg></button></nav>
 <section class="intro screen" id="intro"><svg class="ornament" viewBox="0 0 130 35" fill="none" stroke="currentColor"><path d="M0 18h40m50 0h40M45 18l5-3 5 3-5 3zM75 18l5-3 5 3-5 3zM65 2l3 12 6 4-6 3-3 12-3-12-6-3 6-4z"/></svg><h1>Морозные<br><i>узоры</i></h1><button class="cta" id="start"><svg viewBox="0 0 16 18"><path d="M2 1q-1 0-1 2v13q0 2 2 1l12-7q2-1 0-2z"/></svg>Играть</button></section>
 <section class="game" id="game" hidden><h2 id="instruction">Найди две одинаковые снежинки!</h2><div class="board" id="board"></div><div class="progress" id="progress"></div></section>
 <section class="final screen" id="final" hidden><div class="gallery" id="gallery"></div><h2>Ты нашёл все одинаковые снежинки! Молодец!</h2><button class="cta" id="again">Играть снова</button></section><div id="status" class="sr" role="status"></div></div></div></main>
@@ -87,7 +87,8 @@ function snowflake(r,d){
  const tier=Math.floor(r/2),odd=r%2;
  const style=tier===0?(d+odd*4)%9:tier===1?(Math.floor(d/3)*3+odd)%9:tier===2?4+odd:3+odd*3;
  const arms=tier===0?[6,6,8,6,6,6,4,8,6][style]:6;
- const core=(tier===0?[6,5,10,8,6,9,7,8,5][style]:7)+odd+tier*.6;
+ const detailGroup=Math.floor(d/3)-1;
+ const core=(tier===0?[6,5,10,8,6,9,7,8,5][style]:7)+odd+tier*.6+(tier>=2?detailGroup*1.65:0);
  const finish=tier===0?style%3:d%3, detail=tier===0?odd:Math.floor(d/3);
  // Each branch has two ice facets, an illuminated ridge and a tapered tip.
  function blade(x,y,dx,dy,w){
@@ -105,7 +106,8 @@ function snowflake(r,d){
  for(const [i,[base,width,reach]] of silhouettes[style].entries()){
   const stem=base+(tier===1?(d%3-1)*1.8:0);
   for(const side of [-1,1]){
-   const dx=side*width;
+   const widthChange=tier>=2 && i===0?detailGroup*(tier===2?3:2):0;
+   const dx=side*(width+widthChange);
    branch+=blade(0,-stem,dx,-reach,style===2||style===6?1.9:1.1);
    const teeth=style===4||style===3||tier>1?3:2;
    for(let j=1;j<=teeth;j++){
@@ -115,7 +117,8 @@ function snowflake(r,d){
    }
   }
  }
- branch+=gem(-48,2.65+odd*.4,7,finish);
+ const tipWidth=tier>=2?[2.6,3.9,3.4][finish]:2.65;
+ branch+=gem(-48,tipWidth+odd*.4,tier>=2?8.2:7,finish);
  branch+=gem(-core-10-detail*.8,2.7+detail*.45,7.2,detail%3);
  if(odd)branch+=blade(0,-35,0,-5,2.1);
  let spokes='',hub='';
@@ -136,13 +139,9 @@ function makeRounds(){
   return {pair,ids:Array.from({length:8},(_,i)=>positions[r].includes(i)?pair:others.pop())}
  })
 }
-let rounds=[],round=0,locked=true,selected=null,timer=0,wind=false,enabled=true,audio;
+let rounds=[],round=0,locked=true,selected=null,timer=0,wind=false;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function later(fn,ms){clearTimeout(timer);timer=setTimeout(fn,reduce?Math.min(ms,180):ms)}
-function toggleIcon(){el('sound').setAttribute('aria-pressed',String(enabled));el('sound').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="'+(enabled?'M15 9q3 3 0 6m3-9q6 6 0 12':'m16 9 6 6m0-6-6 6')+'"/></svg>'}
-function unlockAudio(){if(!enabled)return;const C=window.AudioContext||window.webkitAudioContext;if(C){audio??=new C();audio.resume().catch(()=>{})}}
-function chime(){if(!enabled||!audio)return;[659,831,988].forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.11;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+.85);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.9)})}
-el('sound').onclick=()=>{enabled=!enabled;toggleIcon();if(enabled)unlockAudio();else if(audio)audio.suspend().catch(()=>{})};toggleIcon();
 const canvas=el('snow'),ctx=canvas.getContext('2d');
 let width=1,height=1,sparks=[];
 const dust=Array.from({length:180},()=>({x:Math.random(),y:Math.random(),z:.22+Math.random()*.78,a:Math.random()*6.28}));
@@ -171,10 +170,10 @@ function pick(b,id){
  if(!selected){selected={b,id};return}
  locked=true;const first=selected;selected=null;
  if(first.id!==id){for(const x of [first.b,b])x.classList.add('wrong');el('status').textContent='Попробуй ещё раз';later(()=>{for(const x of [first.b,b]){x.classList.remove('wrong');x.setAttribute('aria-pressed','false')}locked=false},550);return}
- for(const x of [first.b,b]){x.classList.add('win');if(!reduce)sparkle(x)}chime();progress(round+1);el('status').textContent='Пара найдена';
+ for(const x of [first.b,b]){x.classList.add('win');if(!reduce)sparkle(x)}progress(round+1);el('status').textContent='Пара найдена';
  later(()=>{if(round<7){round++;beginRound()}else{el('gallery').innerHTML=rounds.map((r,i)=>'<span>'+designs[i][r.pair].repeat(2)+'</span>').join('');show('final');el('again').focus()}},1250)
 }
-function start(){unlockAudio();rounds=makeRounds();round=0;show('game');beginRound()}
+function start(){rounds=makeRounds();round=0;show('game');beginRound()}
 el('start').onclick=el('again').onclick=start;
 el('home').onclick=()=>{clearTimeout(timer);locked=true;wind=false;sparks=[];el('app').classList.remove('storm');el('status').textContent='';show('intro');el('start').focus()};
 </script>
