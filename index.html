@@ -85,8 +85,16 @@ const silhouettes=[
 ];
 function snowflake(r,d){
  const tier=Math.floor(r/2),odd=r%2;
- const style=tier===0?(d+odd*4)%9:tier===1?(Math.floor(d/3)*3+odd)%9:tier===2?4+odd:3+odd*3;
- const arms=tier===0?[6,6,8,6,6,6,4,8,6][style]:6;
+ // Later sets combine three arm counts with three distinct branch profiles.
+ // Every design in the set has a different large-scale silhouette.
+ const profiles=[
+  [2,0,4],
+  [6,5,4],
+  [2,3,4]
+ ];
+ const group=Math.floor(d/3), variant=d%3;
+ const style=tier===0?(d+odd*4)%9:profiles[group][(variant+r)%3];
+ const arms=tier===0?[6,6,8,6,6,6,4,8,6][style]:[4,6,8][(group+r)%3];
  const detailGroup=Math.floor(d/3)-1;
  const core=(tier===0?[6,5,10,8,6,9,7,8,5][style]:7)+odd+tier*.6+(tier>=2?detailGroup*1.65:0);
  const finish=tier===0?style%3:d%3, detail=tier===0?odd:Math.floor(d/3);
